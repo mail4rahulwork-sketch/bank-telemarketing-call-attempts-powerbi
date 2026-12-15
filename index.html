@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank telemarketing: who is worth another call?</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root{--bg:#F3F2F1;--tile:#fff;--ink:#252423;--mut:#605E5C;--line:#E1DFDD;--blue:#118DFF;--navy:#12239E;--orange:#E66C37;--teal:#00A3A3}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--ink)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h1{font-size:18px;margin:0;font-weight:600}
+  header .sub{font-size:12px;color:var(--mut)}
+  main{padding:14px 20px 24px;max-width:1360px;margin:0 auto}
+  .slicers{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .slicer{background:var(--tile);border:1px solid var(--line);padding:8px 10px;min-width:170px}
+  .slicer label{display:block;font-size:11px;color:var(--mut);margin-bottom:4px}
+  .slicer select{width:100%;font:inherit;font-size:13px;padding:4px;border:1px solid #C8C6C4;background:#fff}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
+  .kpi{background:var(--tile);border:1px solid var(--line);padding:12px 14px}
+  .kpi .v{font-size:28px;font-weight:600}
+  .kpi .l{font-size:12px;color:var(--mut);margin-top:2px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tile{background:var(--tile);border:1px solid var(--line);padding:12px 14px;min-height:300px}
+  .tile h2{font-size:14px;margin:0 0 2px;font-weight:600}
+  .tile p{font-size:12px;color:var(--mut);margin:0 0 8px}
+  .cv{position:relative;height:250px}
+  .note{font-size:12px;color:var(--mut);margin-top:12px;line-height:1.5}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Bank telemarketing: who is worth another call?</h1>
+  <div class="sub">41,188 real contacts, term deposit campaign, Portuguese bank, May 2008 - Nov 2010 (UCI Bank Marketing, CC BY 4.0)</div></div>
+  <div class="sub">Rahul | Business Analyst</div>
+</header>
+<main>
+  <div class="slicers">
+    <div class="slicer"><label for="fPrev">Previous campaign</label><select id="fPrev"><option value="All">All</option><option value="new">New to campaigns</option><option value="no_before">Said no before</option><option value="yes_before">Said yes before</option></select></div>
+    <div class="slicer"><label for="fAge">Age band</label><select id="fAge"><option>All</option><option>&lt;25</option><option>25-34</option><option>35-44</option><option>45-59</option><option>60+</option></select></div>
+    <div class="slicer"><label for="fContact">Contact type</label><select id="fContact"><option value="All">All</option><option value="cellular">Mobile</option><option value="telephone">Landline</option></select></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="v" id="kClients">-</div><div class="l">Clients contacted</div></div>
+    <div class="kpi"><div class="v" id="kCalls">-</div><div class="l">Call attempts</div></div>
+    <div class="kpi"><div class="v" id="kSubs">-</div><div class="l">Term deposits sold</div></div>
+    <div class="kpi"><div class="v" id="kConv">-</div><div class="l">Conversion (sold / clients)</div></div>
+    <div class="kpi"><div class="v" id="kCps">-</div><div class="l">Call attempts per sale</div></div>
+  </div>
+  <div class="grid">
+    <div class="tile"><h2>Where the calls went vs where the sales came from</h2><p>Share of all call attempts and share of all sales, by how many times the client was called</p><div class="cv"><canvas id="cShare"></canvas></div></div>
+    <div class="tile"><h2>Conversion drops with every extra call</h2><p>Clients and conversion % by number of call attempts</p><div class="cv"><canvas id="cAtt"></canvas></div></div>
+    <div class="tile"><h2>Busiest month, weakest month</h2><p>Clients contacted and conversion % by month (all years together)</p><div class="cv"><canvas id="cMonth"></canvas></div></div>
+    <div class="tile"><h2>Conversion by job</h2><p>Sorted by conversion %</p><div class="cv"><canvas id="cJob"></canvas></div></div>
+  </div>
+  <div class="note">Call duration is left out on purpose: you only know it after the call, so it can't tell you who to call. Months are pooled across 2008-2010 (Jan and Feb have no contacts in the file). Power BI model files are in /powerbi; this page is the web version of the same report.</div>
+</main>
+<script>
+const ATT=["1","2","3","4-5","6+"],MON=["mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const fmt=n=>n.toLocaleString("en-IN"),pct=x=>(x*100).toFixed(1)+"%";
+function parse(t){const [h,...r]=t.trim().split(/\r?\n/);const k=h.split(",");return r.map(l=>{const v=l.split(",");const o={};k.forEach((c,i)=>o[c]=isNaN(v[i])||v[i]===""?v[i]:+v[i]);return o;});}
+let C=[],J=[],charts={};
+Chart.defaults.font.family='"Segoe UI",system-ui,Arial,sans-serif';Chart.defaults.font.size=11;Chart.defaults.color="#605E5C";
+function sel(){return{p:fPrev.value,a:fAge.value,c:fContact.value};}
+function keep(r,s,useContact=true){return(s.p==="All"||r.prev===s.p)&&(s.a==="All"||r.age_band===s.a)&&(!useContact||s.c==="All"||r.contact===s.c);}
+function sum(rows,f){return rows.reduce((a,r)=>a+r[f],0);}
+function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg);}
+function draw(){
+  const s=sel(),rows=C.filter(r=>keep(r,s));
+  const cl=sum(rows,"clients"),ca=sum(rows,"calls"),su=sum(rows,"subs");
+  kClients.textContent=fmt(cl);kCalls.textContent=fmt(ca);kSubs.textContent=fmt(su);kConv.textContent=cl?pct(su/cl):"-";kCps.textContent=su?(ca/su).toFixed(1):"-";
+  const byA=ATT.map(a=>rows.filter(r=>String(r.attempts)===a));
+  const callSh=byA.map(g=>ca?sum(g,"calls")/ca*100:0),subSh=byA.map(g=>su?sum(g,"subs")/su*100:0);
+  mk("cShare",{type:"bar",data:{labels:ATT.map(a=>a+(a==="1"?" call":" calls")),datasets:[{label:"% of call attempts",data:callSh,backgroundColor:"#C8C6C4"},{label:"% of sales",data:subSh,backgroundColor:"#118DFF"}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"top"},tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.parsed.y.toFixed(1)+"%"}}},scales:{y:{ticks:{callback:v=>v+"%"},grid:{color:"#EDEBE9"}},x:{grid:{display:false}}}}});
+  mk("cAtt",{data:{labels:ATT,datasets:[{type:"bar",label:"Clients",data:byA.map(g=>sum(g,"clients")),backgroundColor:"#12239E",yAxisID:"y"},{type:"line",label:"Conversion %",data:byA.map(g=>{const c=sum(g,"clients");return c?sum(g,"subs")/c*100:null}),borderColor:"#E66C37",backgroundColor:"#E66C37",yAxisID:"y1",tension:.25}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"top"}},scales:{y:{position:"left",grid:{color:"#EDEBE9"}},y1:{position:"right",grid:{display:false},ticks:{callback:v=>v+"%"},min:0},x:{grid:{display:false},title:{display:true,text:"Call attempts to the same client"}}}}});
+  const byM=MON.map(m=>rows.filter(r=>r.month===m));
+  mk("cMonth",{data:{labels:MON.map(m=>m[0].toUpperCase()+m.slice(1)),datasets:[{type:"bar",label:"Clients",data:byM.map(g=>sum(g,"clients")),backgroundColor:"#118DFF",yAxisID:"y"},{type:"line",label:"Conversion %",data:byM.map(g=>{const c=sum(g,"clients");return c?sum(g,"subs")/c*100:null}),borderColor:"#E66C37",backgroundColor:"#E66C37",yAxisID:"y1",tension:.25}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"top"}},scales:{y:{grid:{color:"#EDEBE9"}},y1:{position:"right",grid:{display:false},ticks:{callback:v=>v+"%"},min:0},x:{grid:{display:false}}}}});
+  const jr=J.filter(r=>keep(r,s,false)),jobs=[...new Set(J.map(r=>r.job))].filter(j=>j!=="unknown");
+  const jv=jobs.map(j=>{const g=jr.filter(r=>r.job===j);const c=sum(g,"clients");return{j,c,v:c?sum(g,"subs")/c*100:0};}).filter(x=>x.c>=30).sort((a,b)=>b.v-a.v);
+  mk("cJob",{type:"bar",data:{labels:jv.map(x=>x.j),datasets:[{label:"Conversion %",data:jv.map(x=>x.v),backgroundColor:"#00A3A3"}]},options:{indexAxis:"y",maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x.toFixed(1)+"% of "+fmt(jv[c.dataIndex].c)+" clients"}}},scales:{x:{ticks:{callback:v=>v+"%"},grid:{color:"#EDEBE9"}},y:{grid:{display:false}}}}});
+}
+Promise.all(["data/contacts.csv","data/jobs.csv"].map(u=>fetch(u).then(r=>r.text()))).then(([a,b])=>{C=parse(a);J=parse(b);C.forEach(r=>r.attempts=String(r.attempts));[fPrev,fAge,fContact].forEach(e=>e.addEventListener("change",draw));draw();});
+</script>
+</body>
+</html>

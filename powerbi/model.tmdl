@@ -1,0 +1,76 @@
+model Model
+	culture: en-IN
+
+table Contacts
+	column month
+		dataType: string
+		sortByColumn: month_no
+	column month_no
+		dataType: int64
+	column attempts
+		dataType: string
+	column prev
+		dataType: string
+	column previous_campaign
+		dataType: string
+	column age_band
+		dataType: string
+	column contact
+		dataType: string
+	column clients
+		dataType: int64
+		summarizeBy: sum
+	column subs
+		dataType: int64
+		summarizeBy: sum
+	column calls
+		dataType: int64
+		summarizeBy: sum
+
+	measure 'Clients Contacted' = SUM(Contacts[clients])
+		displayFolder: KPIs
+		formatString: #,0
+	measure 'Call Attempts' = SUM(Contacts[calls])
+		displayFolder: KPIs
+		formatString: #,0
+	measure 'Deposits Sold' = SUM(Contacts[subs])
+		displayFolder: KPIs
+		formatString: #,0
+	measure 'Conversion %' = DIVIDE([Deposits Sold], [Clients Contacted])
+		displayFolder: KPIs
+		formatString: 0.0%
+	measure 'Calls per Sale' = DIVIDE([Call Attempts], [Deposits Sold])
+		displayFolder: KPIs
+		formatString: 0.0
+	measure 'Share of Calls' = DIVIDE([Call Attempts], CALCULATE([Call Attempts], ALL(Contacts[attempts])))
+		displayFolder: KPIs
+		formatString: 0.0%
+	measure 'Share of Sales' = DIVIDE([Deposits Sold], CALCULATE([Deposits Sold], ALL(Contacts[attempts])))
+		displayFolder: KPIs
+		formatString: 0.0%
+
+	partition Contacts = m
+		mode: import
+		source = #include "Contacts.pq"
+
+table Jobs
+	column job
+		dataType: string
+	column prev
+		dataType: string
+	column age_band
+		dataType: string
+	column clients
+		dataType: int64
+		summarizeBy: sum
+	column subs
+		dataType: int64
+		summarizeBy: sum
+
+	measure 'Job Conversion %' = DIVIDE(SUM(Jobs[subs]), SUM(Jobs[clients]))
+		displayFolder: KPIs
+		formatString: 0.0%
+
+	partition Jobs = m
+		mode: import
+		source = #include "Jobs.pq"

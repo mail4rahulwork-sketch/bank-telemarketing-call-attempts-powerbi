@@ -4,7 +4,7 @@ A Power BI style report on 41,188 real phone contacts from a Portuguese bank's t
 
 **Live web version:** https://mail4rahulwork-sketch.github.io/bank-telemarketing-call-attempts-powerbi/
 
-![Dashboard](screenshots/dashboard.webp)
+![Dashboard](screenshots/dashboard.jpg)
 
 ## The question
 If you run a calling team, when do you stop calling the same customer? And who should get the call first?
@@ -15,6 +15,8 @@ If you run a calling team, when do you stop calling the same customer? And who s
 - Clients who said yes in a previous campaign converted at **65.1%**, with under 3 calls per sale. Only 1,373 of them were in the list.
 - May had the most contacts (13,769) and the worst conversion (6.4%). Mar, Sep, Oct and Dec converted at 44-50%, but on very small volumes.
 - Mobile contacts converted at 14.7% vs 5.2% on landline (54.5 call attempts per landline sale).
+
+![Calls vs sales](screenshots/calls-vs-sales.jpg)
 
 
 ## What I'd tell the campaign manager
@@ -37,7 +39,7 @@ If you run a calling team, when do you stop calling the same customer? And who s
 - Split by year, since 2008-2010 includes the financial crisis and rates move a lot.
 - Add a simple "who to call next" score using only what's known before the call.
 
-![Filtered: said yes before](screenshots/filter-said-yes-before.webp)
+![Filtered to clients who said yes before](screenshots/filter-said-yes-before.jpg)
 
 ## Files
 - `index.html` web version (GitHub Pages)
